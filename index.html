@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For You — Digital Flower Garden</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (romantic serif) & Inter (clean UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Base resets & custom typography */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0814;
+            transition: background-color 1.2s ease;
+        }
+
+        .font-serif-romantic {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        /* Fullscreen Canvas */
+        #gardenCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* Glassmorphism themes */
+        .glass-panel {
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            transition: background-color 0.8s ease, border-color 0.8s ease, color 0.8s ease, box-shadow 0.8s ease;
+        }
+
+        /* Midnight Theme (Default) */
+        body.theme-midnight {
+            background-color: #0b0814;
+            color: #f8f0f5;
+        }
+        body.theme-midnight .glass-panel {
+            background: rgba(20, 14, 34, 0.45);
+            border: 1px solid rgba(255, 220, 240, 0.14);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            color: #f8f0f5;
+        }
+        body.theme-midnight .btn-glass:hover {
+            background: rgba(255, 190, 220, 0.16);
+            border-color: rgba(255, 200, 225, 0.35);
+        }
+
+        /* Golden Hour Theme */
+        body.theme-golden {
+            background-color: #1f110d;
+            color: #fff6e8;
+        }
+        body.theme-golden .glass-panel {
+            background: rgba(48, 24, 18, 0.45);
+            border: 1px solid rgba(255, 210, 150, 0.22);
+            box-shadow: 0 8px 32px rgba(15, 5, 2, 0.35), inset 0 1px 0 rgba(255, 230, 180, 0.12);
+            color: #fff6e8;
+        }
+        body.theme-golden .btn-glass:hover {
+            background: rgba(255, 195, 120, 0.18);
+            border-color: rgba(255, 210, 145, 0.4);
+        }
+
+        /* Soft Pastel Dawn Theme */
+        body.theme-pastel {
+            background-color: #f6ebf1;
+            color: #4a3544;
+        }
+        body.theme-pastel .glass-panel {
+            background: rgba(255, 250, 252, 0.6);
+            border: 1px solid rgba(180, 120, 150, 0.22);
+            box-shadow: 0 8px 30px rgba(160, 110, 135, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            color: #4a3544;
+        }
+        body.theme-pastel .btn-glass:hover {
+            background: rgba(220, 160, 190, 0.22);
+            border-color: rgba(180, 120, 150, 0.4);
+        }
+
+        /* Subtle breathing glow for hint text */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.85; }
+        }
+        .hint-pulse {
+            animation: pulse-soft 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="theme-midnight relative overflow-hidden">
+
+    <!-- Main Interactive Canvas -->
+    <canvas id="gardenCanvas"></canvas>
+
+    <!-- Top Floating Romantic Note Card -->
+    <header class="fixed top-5 left-1/2 -translate-x-1/2 z-10 w-[92%] max-w-md pointer-events-auto">
+        <div class="glass-panel rounded-2xl px-5 py-3.5 flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+                <h1 id="noteTitle" class="font-serif-romantic text-2xl sm:text-3xl font-medium tracking-wide leading-tight truncate">
+                    For You
+                </h1>
+                <p id="noteBody" class="text-xs sm:text-sm opacity-80 mt-0.5 leading-relaxed font-light break-words">
+                    A little garden that blooms whenever you're here. Tap anywhere to plant a flower.
+                </p>
+            </div>
+            <!-- Tiny Pencil Edit Button -->
+            <button id="editNoteBtn" title="Edit message" aria-label="Edit message"
+                class="btn-glass shrink-0 p-2 rounded-xl border border-transparent transition-all duration-300 opacity-75 hover:opacity-100 active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                    <path d="m15 5 4 4"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Subtle Bottom Floating Toolbar -->
+    <footer class="fixed bottom-5 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2.5 w-[94%] max-w-fit pointer-events-none">
+        <span id="tapHint" class="text-[11px] tracking-widest uppercase opacity-60 hint-pulse pointer-events-none">
+            Tap anywhere to bloom
+        </span>
+        <nav class="glass-panel pointer-events-auto rounded-full px-2 py-1.5 flex items-center gap-1 sm:gap-1.5">
+            <!-- Plant Bouquet Button -->
+            <button id="bouquetBtn"
+                class="btn-glass px-3.5 py-2 rounded-full text-xs sm:text-sm font-normal flex items-center gap-1.5 transition-all duration-300 border border-transparent active:scale-95 whitespace-nowrap">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                </svg>
+                <span>Plant Bouquet</span>
+            </button>
+
+            <div class="w-px h-4 bg-current opacity-15"></div>
+
+            <!-- Toggle Theme Button -->
+            <button id="themeBtn"
+                class="btn-glass px-3.5 py-2 rounded-full text-xs sm:text-sm font-normal flex items-center gap-1.5 transition-all duration-300 border border-transparent active:scale-95 whitespace-nowrap">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>
+                <span id="themeLabel">Midnight</span>
+            </button>
+
+            <div class="w-px h-4 bg-current opacity-15"></div>
+
+            <!-- Clear Garden Button -->
+            <button id="clearBtn"
+                class="btn-glass px-3.5 py-2 rounded-full text-xs sm:text-sm font-normal flex items-center gap-1.5 transition-all duration-300 border border-transparent active:scale-95 whitespace-nowrap">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+                <span>Clear</span>
+            </button>
+        </nav>
+    </footer>
+
+    <!-- Edit Message Modal -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-3xl p-6 w-full max-w-sm shadow-2xl transform transition-all">
+            <h2 class="font-serif-romantic text-2xl font-medium mb-4">Customize Note</h2>
+            <div class="space-y-3">
+                <div>
+                    <label for="inputTitle" class="block text-xs uppercase tracking-wider opacity-70 mb-1">Heading</label>
+                    <input id="inputTitle" type="text" maxlength="40"
+                        class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/20 border border-current/20 focus:outline-none focus:border-pink-300/60"
+                        placeholder="For You" />
+                </div>
+                <div>
+                    <label for="inputBody" class="block text-xs uppercase tracking-wider opacity-70 mb-1">Romantic Message</label>
+                    <textarea id="inputBody" rows="3" maxlength="160"
+                        class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/20 border border-current/20 focus:outline-none focus:border-pink-300/60 resize-none"
+                        placeholder="Write something sweet..."></textarea>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 mt-5">
+                <button id="cancelEditBtn" class="btn-glass px-4 py-2 rounded-full text-xs border border-transparent opacity-80 hover:opacity-100">
+                    Cancel
+                </button>
+                <button id="saveEditBtn" class="px-5 py-2 rounded-full text-xs font-medium bg-pink-400/30 border border-pink-300/40 hover:bg-pink-400/45 transition-all active:scale-95">
+                    Save Note
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Digital Flower Garden
+         * Procedural HTML5 Canvas blooming flowers (Roses, Peonies, Cosmos)
+         * with glowing gradients, swaying stems, fireflies, and pollen bursts.
+         */
+
+        const canvas = document.getElementById('gardenCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Theme definitions
+        const THEMES = [
+            {
+                id: 'midnight',
+                label: 'Midnight',
+                bgTop: '#0b0814',
+                bgBottom: '#191026',
+                glowColor: 'rgba(255, 160, 210, 0.08)',
+                stemColor: ['#1e3f2b', '#2f6343'],
+                leafColor: 'rgba(56, 118, 76, 0.72)',
+                fireflyColor: 'rgba(255, 232, 175, 0.9)',
+                palettes: [
+                    // Glowing Rose Pink
+                    { inner: '#fff0f5', mid: '#ff7aa8', outer: '#a81e55', glow: 'rgba(255, 110, 165, 0.35)' },
+                    // Soft Lavender Velvet
+                    { inner: '#f8f0ff', mid: '#c58cff', outer: '#5e2c91', glow: 'rgba(190, 130, 255, 0.35)' },
+                    // Champagne Blush
+                    { inner: '#fffaf0', mid: '#ffc4b0', outer: '#c9566e', glow: 'rgba(255, 180, 160, 0.32)' },
+                    // Moonlight Coral
+                    { inner: '#fff3e8', mid: '#ff8e72', outer: '#b03040', glow: 'rgba(255, 130, 110, 0.32)' },
+                    // Ethereal Pearl
+                    { inner: '#ffffff', mid: '#f2d9e6', outer: '#a07898', glow: 'rgba(245, 210, 230, 0.3)' }
+                ]
+            },
+            {
+                id: 'golden',
+                label: 'Golden Hour',
+                bgTop: '#1f110d',
+                bgBottom: '#422018',
+                glowColor: 'rgba(255, 180, 90, 0.14)',
+                stemColor: ['#2e4220', '#4d6b34'],
+                leafColor: 'rgba(85, 115, 55, 0.78)',
+                fireflyColor: 'rgba(255, 220, 120, 0.95)',
+                palettes: [
+                    { inner: '#fffbe6', mid: '#ffb84d', outer: '#b34700', glow: 'rgba(255, 180, 75, 0.38)' },
+                    { inner: '#fff0e6', mid: '#ff8566', outer: '#992222', glow: 'rgba(255, 120, 90, 0.35)' },
+                    { inner: '#fff5ee', mid: '#ffa07a', outer: '#a63e3e', glow: 'rgba(255, 155, 120, 0.35)' },
+                    { inner: '#fff7f0', mid: '#ffd27f', outer: '#a85a1c', glow: 'rgba(255, 200, 115, 0.32)' }
+                ]
+            },
+            {
+                id: 'pastel',
+                label: 'Pastel Dawn',
+                bgTop: '#f8edf3',
+                bgBottom: '#e9d8e6',
+                glowColor: 'rgba(255, 255, 255, 0.5)',
+                stemColor: ['#6a9470', '#8ab890'],
+                leafColor: 'rgba(130, 178, 138, 0.75)',
+                fireflyColor: 'rgba(255, 255, 255, 0.9)',
+                palettes: [
+                    { inner: '#ffffff', mid: '#f9a8c9', outer: '#d65f8f', glow: 'rgba(249, 168, 201, 0.35)' },
+                    { inner: '#ffffff', mid: '#c8b6ff', outer: '#856ec9', glow: 'rgba(200, 182, 255, 0.35)' },
+                    { inner: '#ffffff', mid: '#ffc4b0', outer: '#de7862', glow: 'rgba(255, 196, 176, 0.35)' },
+                    { inner: '#fffdf7', mid: '#f7c6e0', outer: '#ba6898', glow: 'rgba(247, 198, 224, 0.35)' }
+                ]
+            }
+        ];
+
+        let currentThemeIdx = 0;
+
+        // Scene entities
+        let flowers = [];
+        let particles = [];
+        let fireflies = [];
+        let time = 0;
+
+        // Resize canvas responsively
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // Utility helpers
+        function rand(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+        function easeOutCubic(t) {
+            return 1 - Math.pow(1 - t, 3);
+        }
+
+        // Firefly / Ambient Sparkle class
+        class Firefly {
+            constructor() {
+                this.reset(true);
+            }
+            reset(randomY = false) {
+                this.x = rand(0, width);
+                this.y = randomY ? rand(0, height) : height + rand(10, 40);
+                this.size = rand(1, 2.8);
+                this.vx = rand(-0.25, 0.25);
+                this.vy = rand(-0.45, -0.1);
+                this.phase = rand(0, Math.PI * 2);
+                this.twinkleSpeed = rand(0.015, 0.04);
+                this.baseAlpha = rand(0.25, 0.85);
+            }
+            update() {
+                this.phase += this.twinkleSpeed;
+                this.x += this.vx + Math.sin(this.phase * 0.7) * 0.2;
+                this.y += this.vy;
+                if (this.y < -20 || this.x < -20 || this.x > width + 20) {
+                    this.reset(false);
+                }
+            }
+            draw(theme) {
+                const alpha = this.baseAlpha * (0.4 + 0.6 * Math.sin(this.phase));
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, alpha);
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = theme.fireflyColor;
+                ctx.fillStyle = theme.fireflyColor;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Floating Pollen / Petal Burst Particle
+        class Particle {
+            constructor(x, y, color, isPetal = false) {
+                this.x = x;
+                this.y = y;
+                const angle = rand(0, Math.PI * 2);
+                const speed = isPetal ? rand(0.8, 2.6) : rand(0.5, 2.2);
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed - rand(0.3, 1.2);
+                this.size = isPetal ? rand(3.5, 7) : rand(1.5, 3.2);
+                this.color = color;
+                this.isPetal = isPetal;
+                this.alpha = 1;
+                this.life = 1;
+                this.decay = rand(0.008, 0.02);
+                this.rotation = rand(0, Math.PI * 2);
+                this.rotSpeed = rand(-0.08, 0.08);
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.isPetal ? 0.02 : -0.005;
+                this.vx *= 0.985;
+                this.rotation += this.rotSpeed;
+                this.life -= this.decay;
+                this.alpha = Math.max(0, this.life);
+            }
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                if (this.isPetal) {
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, this.size, this.size * 0.52, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Procedural Glowing Flower Class
+        class Flower {
+            constructor(targetX, targetY, type = null, scale = null) {
+                this.targetX = targetX;
+                this.targetY = targetY;
+                this.baseX = targetX + rand(-28, 28);
+                this.baseY = height + rand(15, 45);
+                this.type = type || pick(['rose', 'peony', 'cosmos']);
+                this.palette = pick(THEMES[currentThemeIdx].palettes);
+                this.scale = scale || rand(0.75, 1.25);
+
+                // Growth animation state
+                this.stemProgress = 0;
+                this.bloomProgress = 0;
+                this.growSpeed = rand(0.018, 0.028);
+                this.bloomSpeed = rand(0.014, 0.022);
+
+                // Gentle wind sway
+                this.swayPhase = rand(0, Math.PI * 2);
+                this.swaySpeed = rand(0.012, 0.022);
+                this.swayAmp = rand(6, 15);
+                this.rotationOffset = rand(0, Math.PI * 2);
+
+                // Leaves along the stem
+                this.leaves = [
+                    { t: rand(0.32, 0.48), side: Math.random() > 0.5 ? 1 : -1, size: rand(20, 34) * this.scale },
+                    { t: rand(0.56, 0.72), side: Math.random() > 0.5 ? 1 : -1, size: rand(16, 28) * this.scale }
+                ];
+
+                // Ensure opposite sides look balanced
+                if (this.leaves[0].side === this.leaves[1].side) {
+                    this.leaves[1].side *= -1;
+                }
+            }
+
+            update() {
+                if (this.stemProgress < 1) {
+                    this.stemProgress = Math.min(1, this.stemProgress + this.growSpeed);
+                } else if (this.bloomProgress < 1) {
+                    this.bloomProgress = Math.min(1, this.bloomProgress + this.bloomSpeed);
+                }
+                this.swayPhase += this.swaySpeed;
+            }
+
+            draw(theme) {
+                const sway = Math.sin(this.swayPhase) * this.swayAmp;
+                const sProg = easeOutCubic(this.stemProgress);
+                const headX = this.targetX + sway;
+                const headY = this.targetY + Math.cos(this.swayPhase * 0.5) * 3;
+
+                // Interpolate stem tip during growth
+                const currX = this.baseX + (headX - this.baseX) * sProg;
+                const currY = this.baseY + (headY - this.baseY) * sProg;
+
+                // Control point for organic curved stem
+                const ctrlX = (this.baseX + currX) * 0.5 + sway * 0.35;
+                const ctrlY = (this.baseY + currY) * 0.55;
+
+                // Draw Stem
+                ctx.save();
+                const stemGrad = ctx.createLinearGradient(this.baseX, this.baseY, currX, currY);
+                stemGrad.addColorStop(0, theme.stemColor[0]);
+                stemGrad.addColorStop(1, theme.stemColor[1]);
+                ctx.strokeStyle = stemGrad;
+                ctx.lineWidth = 2.8 * this.scale;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(this.baseX, this.baseY);
+                ctx.quadraticCurveTo(ctrlX, ctrlY, currX, currY);
+                ctx.stroke();
+
+                // Draw Leaves
+                this.leaves.forEach(leaf => {
+                    if (sProg > leaf.t) {
+                        const leafGrow = easeOutCubic(Math.min(1, (sProg - leaf.t) / 0.25));
+                        const t = leaf.t;
+                        const lx = (1 - t) * (1 - t) * this.baseX + 2 * (1 - t) * t * ctrlX + t * t * currX;
+                        const ly = (1 - t) * (1 - t) * this.baseY + 2 * (1 - t) * t * ctrlY + t * t * currY;
+                        this.drawLeaf(lx, ly, leaf.side, leaf.size * leafGrow, theme.leafColor, sway * 0.02);
+                    }
+                });
+                ctx.restore();
+
+                // Draw Flower Head
+                if (this.bloomProgress > 0.01) {
+                    const bProg = easeOutCubic(this.bloomProgress);
+                    ctx.save();
+                    ctx.translate(currX, currY);
+                    ctx.rotate(this.rotationOffset + sway * 0.012);
+
+                    // Ambient bloom glow
+                    const glowRadius = 56 * this.scale * bProg;
+                    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, glowRadius);
+                    glow.addColorStop(0, this.palette.glow);
+                    glow.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (this.type === 'rose') {
+                        this.drawRose(bProg);
+                    } else if (this.type === 'peony') {
+                        this.drawPeony(bProg);
+                    } else {
+                        this.drawCosmos(bProg);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            drawLeaf(x, y, side, size, color, swayAngle) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(side * 0.72 + swayAngle);
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(size * 0.5, -size * 0.42, size, 0);
+                ctx.quadraticCurveTo(size * 0.5, size * 0.42, 0, 0);
+                ctx.fill();
+                // Delicate center vein
+                ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(size * 0.82, 0);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            drawRose(progress) {
+                const layers = 4;
+                for (let l = layers - 1; l >= 0; l--) {
+                    const count = 5 + l;
+                    const radius = (14 + l * 8.5) * this.scale * progress;
+                    const petalW = radius * 0.78;
+                    const layerAngle = l * 0.65;
+
+                    for (let i = 0; i < count; i++) {
+                        const a = (i / count) * Math.PI * 2 + layerAngle;
+                        ctx.save();
+                        ctx.rotate(a);
+                        const grad = ctx.createRadialGradient(0, -radius * 0.25, 2, 0, -radius * 0.5, radius);
+                        grad.addColorStop(0, this.palette.inner);
+                        grad.addColorStop(0.45, this.palette.mid);
+                        grad.addColorStop(1, this.palette.outer);
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.bezierCurveTo(-petalW, -radius * 0.35, -petalW * 0.9, -radius * 1.15, 0, -radius);
+                        ctx.bezierCurveTo(petalW * 0.9, -radius * 1.15, petalW, -radius * 0.35, 0, 0);
+                        ctx.fill();
+                        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+                        ctx.lineWidth = 0.7;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+                // Warm inner center glow
+                ctx.fillStyle = this.palette.inner;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = this.palette.mid;
+                ctx.beginPath();
+                ctx.arc(0, 0, 5.5 * this.scale * progress, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            drawPeony(progress) {
+                const layers = 5;
+                for (let l = layers - 1; l >= 0; l--) {
+                    const count = 7 + l * 2;
+                    const radius = (10 + l * 7.5) * this.scale * progress;
+                    const petalW = radius * 0.52;
+                    const offset = l * 0.42;
+
+                    for (let i = 0; i < count; i++) {
+                        const a = (i / count) * Math.PI * 2 + offset;
+                        ctx.save();
+                        ctx.rotate(a);
+                        const grad = ctx.createRadialGradient(0, 0, 2, 0, -radius * 0.7, radius);
+                        grad.addColorStop(0, this.palette.inner);
+                        grad.addColorStop(0.55, this.palette.mid);
+                        grad.addColorStop(1, this.palette.outer);
+                        ctx.fillStyle = grad;
+                        ctx.globalAlpha = 0.88;
+                        ctx.beginPath();
+                        ctx.ellipse(0, -radius * 0.58, petalW * 0.65, radius * 0.62, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+                // Golden stamen cluster
+                ctx.fillStyle = '#ffe58f';
+                for (let s = 0; s < 10; s++) {
+                    const sa = (s / 10) * Math.PI * 2;
+                    const sr = 5 * this.scale * progress;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(sa) * sr, Math.sin(sa) * sr, 1.8 * this.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            drawCosmos(progress) {
+                const count = 8;
+                const radius = 34 * this.scale * progress;
+                const petalW = 11 * this.scale * progress;
+
+                for (let i = 0; i < count; i++) {
+                    const a = (i / count) * Math.PI * 2;
+                    ctx.save();
+                    ctx.rotate(a);
+                    const grad = ctx.createLinearGradient(0, 0, 0, -radius);
+                    grad.addColorStop(0, this.palette.inner);
+                    grad.addColorStop(0.35, this.palette.mid);
+                    grad.addColorStop(1, this.palette.outer);
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(-petalW, -radius * 0.3, -petalW * 1.15, -radius * 0.92, 0, -radius);
+                    ctx.bezierCurveTo(petalW * 1.15, -radius * 0.92, petalW, -radius * 0.3, 0, 0);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Bright luminous center
+                const centerGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 9 * this.scale * progress);
+                centerGrad.addColorStop(0, '#fff7cc');
+                centerGrad.addColorStop(0.6, '#ffcc4d');
+                centerGrad.addColorStop(1, '#d97706');
+                ctx.fillStyle = centerGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 8.5 * this.scale * progress, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Plant a flower with a soft burst of pollen & petals
+        function plantFlower(x, y, type = null, scale = null) {
+            const flower = new Flower(x, y, type, scale);
+            flowers.push(flower);
+
+            // Spawn burst particles right where she tapped
+            const color = flower.palette.mid;
+            for (let i = 0; i < 14; i++) {
+                particles.push(new Particle(x, y, i < 5 ? color : '#ffe8a3', i < 5));
+            }
+        }
+
+        // Bloom a lush centered bouquet arrangement
+        function plantBouquet() {
+            const cx = width * 0.5;
+            const cy = height * 0.54;
+            const spreadX = Math.min(width * 0.34, 240);
+            const spreadY = Math.min(height * 0.22, 130);
+
+            const count = 9;
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    const angle = (i / (count - 1)) * Math.PI - Math.PI;
+                    const ox = i === 0 ? 0 : Math.cos(angle) * spreadX * rand(0.4, 1.05);
+                    const oy = i === 0 ? -spreadY * 0.45 : Math.sin(angle) * spreadY * 0.65 + rand(-30, 35);
+                    const types = ['rose', 'peony', 'cosmos'];
+                    plantFlower(cx + ox, cy + oy, types[i % 3], rand(0.85, 1.2));
+                }, i * 110);
+            }
+        }
+
+        // Initialize ambient fireflies
+        function initFireflies() {
+            fireflies = [];
+            const count = Math.min(55, Math.floor((width * height) / 18000));
+            for (let i = 0; i < Math.max(24, count); i++) {
+                fireflies.push(new Firefly());
+            }
+        }
+
+        // Main animation loop (60fps)
+        function animate() {
+            time += 0.016;
+            const theme = THEMES[currentThemeIdx];
+
+            // Draw velvet background gradient
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, theme.bgTop);
+            bgGrad.addColorStop(1, theme.bgBottom);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Subtle ambient radial glow in the center
+            const ambient = ctx.createRadialGradient(width * 0.5, height * 0.5, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.65);
+            ambient.addColorStop(0, theme.glowColor);
+            ambient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = ambient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw ambient fireflies behind flowers
+            for (let i = 0; i < fireflies.length; i++) {
+                fireflies[i].update();
+                fireflies[i].draw(theme);
+            }
+
+            // Update & draw flowers
+            for (let i = 0; i < flowers.length; i++) {
+                flowers[i].update();
+                flowers[i].draw(theme);
+            }
+
+            // Update & draw pollen/petal particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- Interactivity & UI Controls ---
+
+        // Tap / Click anywhere on canvas to bloom a flower
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            plantFlower(x, y);
+
+            // Fade out the hint after first tap
+            const hint = document.getElementById('tapHint');
+            if (hint) hint.style.opacity = '0';
+        });
+
+        // Plant Bouquet button
+        document.getElementById('bouquetBtn').addEventListener('click', () => {
+            plantBouquet();
+        });
+
+        // Toggle Theme button
+        const themeLabel = document.getElementById('themeLabel');
+        document.getElementById('themeBtn').addEventListener('click', () => {
+            currentThemeIdx = (currentThemeIdx + 1) % THEMES.length;
+            const theme = THEMES[currentThemeIdx];
+            document.body.className = `theme-${theme.id} relative overflow-hidden`;
+            themeLabel.textContent = theme.label;
+
+            // Gently refresh palettes of existing flowers to harmonize with the new mood
+            flowers.forEach(f => {
+                f.palette = pick(theme.palettes);
+            });
+        });
+
+        // Clear Garden button
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            flowers = [];
+            particles = [];
+        });
+
+        // Customizable Romantic Note Modal
+        const editModal = document.getElementById('editModal');
+        const noteTitle = document.getElementById('noteTitle');
+        const noteBody = document.getElementById('noteBody');
+        const inputTitle = document.getElementById('inputTitle');
+        const inputBody = document.getElementById('inputBody');
+
+        document.getElementById('editNoteBtn').addEventListener('click', () => {
+            inputTitle.value = noteTitle.textContent.trim();
+            inputBody.value = noteBody.textContent.trim();
+            editModal.classList.remove('hidden');
+            editModal.classList.add('flex');
+            inputTitle.focus();
+        });
+
+        function closeModal() {
+            editModal.classList.add('hidden');
+            editModal.classList.remove('flex');
+        }
+
+        document.getElementById('cancelEditBtn').addEventListener('click', closeModal);
+        document.getElementById('saveEditBtn').addEventListener('click', () => {
+            const t = inputTitle.value.trim();
+            const b = inputBody.value.trim();
+            if (t) noteTitle.textContent = t;
+            if (b) noteBody.textContent = b;
+            closeModal();
+        });
+
+        editModal.addEventListener('click', (e) => {
+            if (e.target === editModal) closeModal();
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initFireflies();
+        });
+
+        // Start on load
+        window.onload = function () {
+            resizeCanvas();
+            initFireflies();
+            animate();
+            // Bloom a welcoming starter trio right as she opens the page
+            setTimeout(() => plantFlower(width * 0.5, height * 0.5, 'rose', 1.15), 250);
+            setTimeout(() => plantFlower(width * 0.36, height * 0.58, 'peony', 0.95), 550);
+            setTimeout(() => plantFlower(width * 0.64, height * 0.56, 'cosmos', 1.0), 820);
+        };
+    </script>
+</body>
+</html>
