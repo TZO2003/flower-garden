@@ -154,10 +154,10 @@
         <div class="glass-panel rounded-2xl px-5 py-3.5 flex items-start justify-between gap-3">
             <div class="min-w-0 flex-1">
                 <h1 id="noteTitle" class="font-serif-romantic text-2xl sm:text-3xl font-medium tracking-wide leading-tight truncate">
-                    For You
+                    Our Garden
                 </h1>
                 <p id="noteBody" class="text-xs sm:text-sm opacity-80 mt-0.5 leading-relaxed font-light break-words">
-                    A little garden that blooms whenever you're here. Tap anywhere to plant a flower.
+                    Tap anywhere to bloom a flower, or open Menu → Rules to edit our shared board live.
                 </p>
             </div>
             <!-- Tiny Pencil Edit Button -->
@@ -211,7 +211,7 @@
                 </span>
                 <div class="flex flex-col">
                     <span class="text-sm font-medium">Rules</span>
-                    <span class="text-[11px] opacity-65">Yes / Maybe / No Board</span>
+                    <span class="text-[11px] opacity-65">Live Yes / Maybe / No Board</span>
                 </div>
             </button>
 
@@ -241,13 +241,13 @@
                 </span>
                 <div class="flex flex-col">
                     <span class="text-sm font-medium">Edit Note</span>
-                    <span class="text-[11px] opacity-65">Customize the message</span>
+                    <span class="text-[11px] opacity-65">Customize the top card</span>
                 </div>
             </button>
         </nav>
 
         <p class="text-[11px] opacity-50 text-center mt-4 font-light">
-            Changes save automatically
+            Rules sync live via Firebase
         </p>
     </aside>
 
@@ -256,12 +256,19 @@
         <div class="glass-panel rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <!-- Modal Header -->
             <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-current/10 flex items-center justify-between gap-3 shrink-0">
-                <div>
-                    <h2 class="font-serif-romantic text-2xl sm:text-3xl font-medium tracking-wide leading-tight">
-                        Our Rules Board
-                    </h2>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h2 class="font-serif-romantic text-2xl sm:text-3xl font-medium tracking-wide leading-tight">
+                            Our Rules Board
+                        </h2>
+                        <span id="syncStatusBadge"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-current/15 bg-current/10">
+                            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+                            <span id="syncStatusText">Syncing…</span>
+                        </span>
+                    </div>
                     <p class="text-xs opacity-70 mt-0.5 font-light">
-                        Drag cards between columns or use the arrows on mobile. Everything saves automatically.
+                        Drag cards or tap arrows to move them. Adds, moves, and deletes sync across both phones.
                     </p>
                 </div>
                 <button id="closeRulesBtn" aria-label="Close rules board"
@@ -394,13 +401,13 @@
                     <label for="inputTitle" class="block text-xs uppercase tracking-wider opacity-70 mb-1">Heading</label>
                     <input id="inputTitle" type="text" maxlength="40"
                         class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/20 border border-current/20 focus:outline-none focus:border-pink-300/60"
-                        placeholder="For You" />
+                        placeholder="Our Garden" />
                 </div>
                 <div>
-                    <label for="inputBody" class="block text-xs uppercase tracking-wider opacity-70 mb-1">Romantic Message</label>
+                    <label for="inputBody" class="block text-xs uppercase tracking-wider opacity-70 mb-1">Message</label>
                     <textarea id="inputBody" rows="3" maxlength="160"
                         class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/20 border border-current/20 focus:outline-none focus:border-pink-300/60 resize-none"
-                        placeholder="Write something sweet..."></textarea>
+                        placeholder="Write a note for your garden..."></textarea>
                 </div>
             </div>
             <div class="flex items-center justify-end gap-2 mt-5">
@@ -413,6 +420,10 @@
             </div>
         </div>
     </div>
+
+    <!-- Firebase Realtime Database (compat SDK for single-file GitHub Pages) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
     <script>
         /**
@@ -440,15 +451,10 @@
                 leafColor: 'rgba(56, 118, 76, 0.72)',
                 fireflyColor: 'rgba(255, 232, 175, 0.9)',
                 palettes: [
-                    // Glowing Rose Pink
                     { inner: '#fff0f5', mid: '#ff7aa8', outer: '#a81e55', glow: 'rgba(255, 110, 165, 0.35)' },
-                    // Soft Lavender Velvet
                     { inner: '#f8f0ff', mid: '#c58cff', outer: '#5e2c91', glow: 'rgba(190, 130, 255, 0.35)' },
-                    // Champagne Blush
                     { inner: '#fffaf0', mid: '#ffc4b0', outer: '#c9566e', glow: 'rgba(255, 180, 160, 0.32)' },
-                    // Moonlight Coral
                     { inner: '#fff3e8', mid: '#ff8e72', outer: '#b03040', glow: 'rgba(255, 130, 110, 0.32)' },
-                    // Ethereal Pearl
                     { inner: '#ffffff', mid: '#f2d9e6', outer: '#a07898', glow: 'rgba(245, 210, 230, 0.3)' }
                 ]
             },
@@ -494,7 +500,6 @@
         let fireflies = [];
         let time = 0;
 
-        // Resize canvas responsively
         function resizeCanvas() {
             width = window.innerWidth;
             height = window.innerHeight;
@@ -506,7 +511,6 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
-        // Utility helpers
         function rand(min, max) {
             return Math.random() * (max - min) + min;
         }
@@ -517,7 +521,6 @@
             return 1 - Math.pow(1 - t, 3);
         }
 
-        // Firefly / Ambient Sparkle class
         class Firefly {
             constructor() {
                 this.reset(true);
@@ -554,7 +557,6 @@
             }
         }
 
-        // Floating Pollen / Petal Burst Particle
         class Particle {
             constructor(x, y, color, isPetal = false) {
                 this.x = x;
@@ -603,7 +605,6 @@
             }
         }
 
-        // Procedural Glowing Flower Class
         class Flower {
             constructor(targetX, targetY, type = null, scale = null) {
                 this.targetX = targetX;
@@ -614,25 +615,21 @@
                 this.palette = pick(THEMES[currentThemeIdx].palettes);
                 this.scale = scale || rand(0.75, 1.25);
 
-                // Growth animation state
                 this.stemProgress = 0;
                 this.bloomProgress = 0;
                 this.growSpeed = rand(0.018, 0.028);
                 this.bloomSpeed = rand(0.014, 0.022);
 
-                // Gentle wind sway
                 this.swayPhase = rand(0, Math.PI * 2);
                 this.swaySpeed = rand(0.012, 0.022);
                 this.swayAmp = rand(6, 15);
                 this.rotationOffset = rand(0, Math.PI * 2);
 
-                // Leaves along the stem
                 this.leaves = [
                     { t: rand(0.32, 0.48), side: Math.random() > 0.5 ? 1 : -1, size: rand(20, 34) * this.scale },
                     { t: rand(0.56, 0.72), side: Math.random() > 0.5 ? 1 : -1, size: rand(16, 28) * this.scale }
                 ];
 
-                // Ensure opposite sides look balanced
                 if (this.leaves[0].side === this.leaves[1].side) {
                     this.leaves[1].side *= -1;
                 }
@@ -653,15 +650,12 @@
                 const headX = this.targetX + sway;
                 const headY = this.targetY + Math.cos(this.swayPhase * 0.5) * 3;
 
-                // Interpolate stem tip during growth
                 const currX = this.baseX + (headX - this.baseX) * sProg;
                 const currY = this.baseY + (headY - this.baseY) * sProg;
 
-                // Control point for organic curved stem
                 const ctrlX = (this.baseX + currX) * 0.5 + sway * 0.35;
                 const ctrlY = (this.baseY + currY) * 0.55;
 
-                // Draw Stem
                 ctx.save();
                 const stemGrad = ctx.createLinearGradient(this.baseX, this.baseY, currX, currY);
                 stemGrad.addColorStop(0, theme.stemColor[0]);
@@ -674,7 +668,6 @@
                 ctx.quadraticCurveTo(ctrlX, ctrlY, currX, currY);
                 ctx.stroke();
 
-                // Draw Leaves
                 this.leaves.forEach(leaf => {
                     if (sProg > leaf.t) {
                         const leafGrow = easeOutCubic(Math.min(1, (sProg - leaf.t) / 0.25));
@@ -686,14 +679,12 @@
                 });
                 ctx.restore();
 
-                // Draw Flower Head
                 if (this.bloomProgress > 0.01) {
                     const bProg = easeOutCubic(this.bloomProgress);
                     ctx.save();
                     ctx.translate(currX, currY);
                     ctx.rotate(this.rotationOffset + sway * 0.012);
 
-                    // Ambient bloom glow
                     const glowRadius = 56 * this.scale * bProg;
                     const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, glowRadius);
                     glow.addColorStop(0, this.palette.glow);
@@ -724,7 +715,6 @@
                 ctx.quadraticCurveTo(size * 0.5, -size * 0.42, size, 0);
                 ctx.quadraticCurveTo(size * 0.5, size * 0.42, 0, 0);
                 ctx.fill();
-                // Delicate center vein
                 ctx.strokeStyle = 'rgba(255,255,255,0.14)';
                 ctx.lineWidth = 0.8;
                 ctx.beginPath();
@@ -762,7 +752,6 @@
                         ctx.restore();
                     }
                 }
-                // Warm inner center glow
                 ctx.fillStyle = this.palette.inner;
                 ctx.shadowBlur = 12;
                 ctx.shadowColor = this.palette.mid;
@@ -795,7 +784,6 @@
                         ctx.restore();
                     }
                 }
-                // Golden stamen cluster
                 ctx.fillStyle = '#ffe58f';
                 for (let s = 0; s < 10; s++) {
                     const sa = (s / 10) * Math.PI * 2;
@@ -828,7 +816,6 @@
                     ctx.restore();
                 }
 
-                // Bright luminous center
                 const centerGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 9 * this.scale * progress);
                 centerGrad.addColorStop(0, '#fff7cc');
                 centerGrad.addColorStop(0.6, '#ffcc4d');
@@ -840,19 +827,16 @@
             }
         }
 
-        // Plant a flower with a soft burst of pollen & petals
         function plantFlower(x, y, type = null, scale = null) {
             const flower = new Flower(x, y, type, scale);
             flowers.push(flower);
 
-            // Spawn burst particles right where she tapped
             const color = flower.palette.mid;
             for (let i = 0; i < 14; i++) {
                 particles.push(new Particle(x, y, i < 5 ? color : '#ffe8a3', i < 5));
             }
         }
 
-        // Bloom a lush centered bouquet arrangement
         function plantBouquet() {
             const cx = width * 0.5;
             const cy = height * 0.54;
@@ -871,7 +855,6 @@
             }
         }
 
-        // Initialize ambient fireflies
         function initFireflies() {
             fireflies = [];
             const count = Math.min(55, Math.floor((width * height) / 18000));
@@ -880,38 +863,32 @@
             }
         }
 
-        // Main animation loop (60fps)
         function animate() {
             time += 0.016;
             const theme = THEMES[currentThemeIdx];
 
-            // Draw velvet background gradient
             const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
             bgGrad.addColorStop(0, theme.bgTop);
             bgGrad.addColorStop(1, theme.bgBottom);
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, width, height);
 
-            // Subtle ambient radial glow in the center
             const ambient = ctx.createRadialGradient(width * 0.5, height * 0.5, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.65);
             ambient.addColorStop(0, theme.glowColor);
             ambient.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = ambient;
             ctx.fillRect(0, 0, width, height);
 
-            // Draw ambient fireflies behind flowers
             for (let i = 0; i < fireflies.length; i++) {
                 fireflies[i].update();
                 fireflies[i].draw(theme);
             }
 
-            // Update & draw flowers
             for (let i = 0; i < flowers.length; i++) {
                 flowers[i].update();
                 flowers[i].draw(theme);
             }
 
-            // Update & draw pollen/petal particles
             for (let i = particles.length - 1; i >= 0; i--) {
                 particles[i].update();
                 particles[i].draw();
@@ -925,24 +902,20 @@
 
         // --- Interactivity & UI Controls ---
 
-        // Tap / Click anywhere on canvas to bloom a flower
         canvas.addEventListener('pointerdown', (e) => {
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             plantFlower(x, y);
 
-            // Fade out the hint after first tap
             const hint = document.getElementById('tapHint');
             if (hint) hint.style.opacity = '0';
         });
 
-        // Plant Bouquet button
         document.getElementById('bouquetBtn').addEventListener('click', () => {
             plantBouquet();
         });
 
-        // Toggle Theme button
         const themeLabel = document.getElementById('themeLabel');
         document.getElementById('themeBtn').addEventListener('click', () => {
             currentThemeIdx = (currentThemeIdx + 1) % THEMES.length;
@@ -950,19 +923,17 @@
             document.body.className = `theme-${theme.id} relative overflow-hidden`;
             themeLabel.textContent = theme.label;
 
-            // Gently refresh palettes of existing flowers to harmonize with the new mood
             flowers.forEach(f => {
                 f.palette = pick(theme.palettes);
             });
         });
 
-        // Clear Garden button
         document.getElementById('clearBtn').addEventListener('click', () => {
             flowers = [];
             particles = [];
         });
 
-        // Customizable Romantic Note Modal
+        // Customizable Note Modal
         const editModal = document.getElementById('editModal');
         const noteTitle = document.getElementById('noteTitle');
         const noteBody = document.getElementById('noteBody');
@@ -1048,47 +1019,102 @@
             if (e.target === rulesModal) closeRules();
         });
 
-        // Rules Board State & localStorage persistence
-        const RULES_STORAGE_KEY = 'flower_garden_rules_board_v1';
+        // Firebase Realtime Database sync for rulesBoard
+        const FIREBASE_DB_URL = "https://flower-garden-6d5e4-default-rtdb.firebaseio.com";
+        const RULES_SEEDED_KEY = "flower_garden_rules_seeded_v1";
+        const COLUMNS = ['yes', 'maybe', 'no'];
+
         const DEFAULT_BOARD = {
             yes: [
-                { id: 'r1', text: 'Late night drives' },
+                { id: 'r1', text: 'Movie nights' },
                 { id: 'r2', text: 'Surprise flowers' }
             ],
             maybe: [
-                { id: 'r3', text: 'Movie marathons' },
+                { id: 'r3', text: 'Road trip' },
                 { id: 'r4', text: 'Cooking together' }
             ],
             no: [
-                { id: 'r5', text: 'Pineapple on pizza' }
+                { id: 'r5', text: 'Alarm before 8am' }
             ]
         };
 
-        function loadBoard() {
-            try {
-                const raw = localStorage.getItem(RULES_STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_BOARD));
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed.yes) && Array.isArray(parsed.maybe) && Array.isArray(parsed.no)) {
-                    return parsed;
-                }
-            } catch (err) {
-                // Fallback to default board if storage is unavailable or corrupted
+        firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+        const db = firebase.database();
+        const rulesRef = db.ref("rulesBoard");
+
+        const syncStatusDot = document.getElementById('syncStatusDot');
+        const syncStatusText = document.getElementById('syncStatusText');
+
+        function setSyncStatus(state) {
+            if (!syncStatusDot || !syncStatusText) return;
+            if (state === 'connected') {
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
+                syncStatusText.textContent = 'Synced';
+            } else if (state === 'error') {
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                syncStatusText.textContent = 'Sync error';
+            } else {
+                syncStatusDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-pulse';
+                syncStatusText.textContent = 'Offline';
             }
-            return JSON.parse(JSON.stringify(DEFAULT_BOARD));
         }
 
-        function saveBoard() {
-            try {
-                localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(boardState));
-            } catch (err) {
-                // Ignore storage quota errors gracefully
-            }
-        }
+        db.ref(".info/connected").on("value", (snap) => {
+            setSyncStatus(snap.val() === true ? 'connected' : 'offline');
+        });
 
-        let boardState = loadBoard();
+        let boardState = { yes: [], maybe: [], no: [] };
         let draggedInfo = null;
-        const COLUMNS = ['yes', 'maybe', 'no'];
+
+        function normalizeColumn(rawCol) {
+            if (!rawCol) return [];
+            const entries = Array.isArray(rawCol) ? rawCol : Object.values(rawCol);
+            return entries
+                .filter(item => item !== null && item !== undefined)
+                .map((item, idx) => {
+                    if (typeof item === 'string') {
+                        return { id: `r_str_${idx}_${item.slice(0, 8)}`, text: item };
+                    }
+                    return {
+                        id: item.id || `r_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+                        text: String(item.text ?? '')
+                    };
+                })
+                .filter(item => item.text.trim().length > 0);
+        }
+
+        function saveRulesBoard() {
+            rulesRef.set(boardState).catch(() => {
+                setSyncStatus('error');
+            });
+        }
+
+        rulesRef.on("value", (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                boardState = {
+                    yes: normalizeColumn(data.yes),
+                    maybe: normalizeColumn(data.maybe),
+                    no: normalizeColumn(data.no)
+                };
+            } else {
+                let alreadySeeded = false;
+                try {
+                    alreadySeeded = localStorage.getItem(RULES_SEEDED_KEY) === '1';
+                } catch (err) {}
+
+                if (!alreadySeeded) {
+                    boardState = JSON.parse(JSON.stringify(DEFAULT_BOARD));
+                    try {
+                        localStorage.setItem(RULES_SEEDED_KEY, '1');
+                    } catch (err) {}
+                    saveRulesBoard();
+                } else {
+                    boardState = { yes: [], maybe: [], no: [] };
+                }
+            }
+            renderBoard();
+        });
 
         function moveItem(id, fromCol, toCol) {
             if (fromCol === toCol) return;
@@ -1096,13 +1122,13 @@
             if (idx === -1) return;
             const [item] = boardState[fromCol].splice(idx, 1);
             boardState[toCol].push(item);
-            saveBoard();
+            saveRulesBoard();
             renderBoard();
         }
 
         function deleteItem(id, col) {
             boardState[col] = boardState[col].filter(item => item.id !== id);
-            saveBoard();
+            saveRulesBoard();
             renderBoard();
         }
 
@@ -1113,7 +1139,7 @@
                 id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
                 text: trimmed
             });
-            saveBoard();
+            saveRulesBoard();
             renderBoard();
         }
 
@@ -1124,7 +1150,7 @@
                 if (!listEl || !countEl) return;
 
                 listEl.innerHTML = '';
-                const items = boardState[col];
+                const items = boardState[col] || [];
                 countEl.textContent = items.length;
 
                 if (items.length === 0) {
@@ -1142,7 +1168,6 @@
                     card.dataset.id = item.id;
                     card.dataset.column = col;
 
-                    // Drag events (desktop)
                     card.addEventListener('dragstart', (e) => {
                         draggedInfo = { id: item.id, fromCol: col };
                         card.classList.add('dragging');
@@ -1157,13 +1182,11 @@
                         document.querySelectorAll('.rules-column').forEach(c => c.classList.remove('drag-over'));
                     });
 
-                    // Item text
                     const label = document.createElement('span');
                     label.className = 'text-xs sm:text-sm font-light break-words flex-1 min-w-0 leading-snug';
                     label.textContent = item.text;
                     card.appendChild(label);
 
-                    // Controls (move arrows + delete)
                     const actions = document.createElement('div');
                     actions.className = 'flex items-center gap-1 shrink-0';
 
@@ -1215,7 +1238,6 @@
             });
         }
 
-        // Column drop targets
         document.querySelectorAll('.rules-column').forEach(colEl => {
             const targetCol = colEl.dataset.column;
             colEl.addEventListener('dragover', (e) => {
@@ -1237,7 +1259,6 @@
             });
         });
 
-        // Inline '+ Add' forms
         document.querySelectorAll('.add-rule-form').forEach(form => {
             form.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -1250,18 +1271,15 @@
             });
         });
 
-        // Handle window resize
         window.addEventListener('resize', () => {
             resizeCanvas();
             initFireflies();
         });
 
-        // Start on load
         window.onload = function () {
             resizeCanvas();
             initFireflies();
             animate();
-            // Bloom a welcoming starter trio right as she opens the page
             setTimeout(() => plantFlower(width * 0.5, height * 0.5, 'rose', 1.15), 250);
             setTimeout(() => plantFlower(width * 0.36, height * 0.58, 'peony', 0.95), 550);
             setTimeout(() => plantFlower(width * 0.64, height * 0.56, 'cosmos', 1.0), 820);
