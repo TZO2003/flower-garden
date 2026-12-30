@@ -105,6 +105,43 @@
         .hint-pulse {
             animation: pulse-soft 4s ease-in-out infinite;
         }
+
+        /* Drag & drop styling for Rules Board */
+        .rules-column.drag-over {
+            background: rgba(255, 190, 220, 0.12);
+            border-color: rgba(255, 190, 220, 0.45);
+        }
+        body.theme-pastel .rules-column.drag-over {
+            background: rgba(220, 140, 180, 0.18);
+            border-color: rgba(180, 100, 140, 0.45);
+        }
+        .rule-card {
+            cursor: grab;
+            transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+        }
+        .rule-card:active {
+            cursor: grabbing;
+        }
+        .rule-card.dragging {
+            opacity: 0.45;
+            transform: scale(0.97);
+        }
+
+        /* Custom subtle scrollbar inside modal/drawer */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 9999px;
+        }
+        body.theme-pastel .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(120, 80, 100, 0.22);
+        }
     </style>
 </head>
 <body class="theme-midnight relative overflow-hidden">
@@ -133,6 +170,178 @@
             </button>
         </div>
     </header>
+
+    <!-- Floating Glassmorphic Menu Button (Top Right) -->
+    <button id="openMenuBtn" title="Open menu" aria-label="Open menu"
+        class="fixed top-5 right-4 sm:right-6 z-20 glass-panel btn-glass p-3 rounded-2xl transition-all duration-300 active:scale-95 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="7" y2="7"/>
+            <line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="17" y2="17"/>
+        </svg>
+        <span class="hidden sm:inline text-xs font-medium tracking-wide pr-1">Menu</span>
+    </button>
+
+    <!-- Slide-out Menu Drawer -->
+    <div id="menuBackdrop" class="fixed inset-0 z-40 hidden bg-black/40 backdrop-blur-[2px] transition-opacity"></div>
+    <aside id="menuDrawer"
+        class="fixed top-0 right-0 z-50 h-full w-72 max-w-[85vw] glass-panel border-l transform translate-x-full transition-transform duration-300 ease-out flex flex-col p-6">
+        <div class="flex items-center justify-between mb-8">
+            <h2 class="font-serif-romantic text-2xl font-medium tracking-wide">Garden Menu</h2>
+            <button id="closeMenuBtn" aria-label="Close menu"
+                class="btn-glass p-2 rounded-xl border border-transparent opacity-75 hover:opacity-100 active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/>
+                    <path d="m6 6 12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <nav class="flex flex-col gap-2.5 flex-1">
+            <!-- Rules Option -->
+            <button id="openRulesBtn"
+                class="btn-glass w-full text-left px-4 py-3.5 rounded-2xl border border-current/10 flex items-center gap-3 transition-all active:scale-[0.98]">
+                <span class="p-2 rounded-xl bg-pink-400/15 text-pink-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="7" height="7" x="3" y="3" rx="1"/>
+                        <rect width="7" height="7" x="14" y="3" rx="1"/>
+                        <rect width="7" height="7" x="14" y="14" rx="1"/>
+                        <rect width="7" height="7" x="3" y="14" rx="1"/>
+                    </svg>
+                </span>
+                <div class="flex flex-col">
+                    <span class="text-sm font-medium">Rules</span>
+                    <span class="text-[11px] opacity-65">Yes / Maybe / No Board</span>
+                </div>
+            </button>
+
+            <!-- Plant Bouquet shortcut -->
+            <button id="menuBouquetBtn"
+                class="btn-glass w-full text-left px-4 py-3.5 rounded-2xl border border-current/10 flex items-center gap-3 transition-all active:scale-[0.98]">
+                <span class="p-2 rounded-xl bg-current/10">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15"/>
+                        <circle cx="12" cy="12" r="2.5"/>
+                    </svg>
+                </span>
+                <div class="flex flex-col">
+                    <span class="text-sm font-medium">Plant Bouquet</span>
+                    <span class="text-[11px] opacity-65">Bloom a fresh cluster</span>
+                </div>
+            </button>
+
+            <!-- Edit Note shortcut -->
+            <button id="menuEditNoteBtn"
+                class="btn-glass w-full text-left px-4 py-3.5 rounded-2xl border border-current/10 flex items-center gap-3 transition-all active:scale-[0.98]">
+                <span class="p-2 rounded-xl bg-current/10">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                        <path d="m15 5 4 4"/>
+                    </svg>
+                </span>
+                <div class="flex flex-col">
+                    <span class="text-sm font-medium">Edit Note</span>
+                    <span class="text-[11px] opacity-65">Customize the message</span>
+                </div>
+            </button>
+        </nav>
+
+        <p class="text-[11px] opacity-50 text-center mt-4 font-light">
+            Changes save automatically
+        </p>
+    </aside>
+
+    <!-- Rules Board Modal (Yes / Maybe / No) -->
+    <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-3 sm:p-6">
+        <div class="glass-panel rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-current/10 flex items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h2 class="font-serif-romantic text-2xl sm:text-3xl font-medium tracking-wide leading-tight">
+                        Our Rules Board
+                    </h2>
+                    <p class="text-xs opacity-70 mt-0.5 font-light">
+                        Drag cards between columns or use the arrows on mobile. Everything saves automatically.
+                    </p>
+                </div>
+                <button id="closeRulesBtn" aria-label="Close rules board"
+                    class="btn-glass shrink-0 p-2 rounded-xl border border-transparent opacity-75 hover:opacity-100 active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 3-Column Board -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 items-start">
+                    <!-- YES Column -->
+                    <section data-column="yes"
+                        class="rules-column rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4 flex flex-col gap-3 transition-colors duration-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]"></span>
+                                <h3 class="font-serif-romantic text-xl font-medium tracking-wide">Yes</h3>
+                            </div>
+                            <span id="count-yes" class="text-[11px] px-2 py-0.5 rounded-full bg-current/10 opacity-75">0</span>
+                        </div>
+                        <div id="list-yes" data-column="yes" class="rules-list flex flex-col gap-2.5 min-h-[120px]"></div>
+                        <form data-add-column="yes" class="add-rule-form flex items-center gap-1.5 mt-1">
+                            <input type="text" maxlength="60" placeholder="Add to Yes..."
+                                class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs bg-black/15 border border-current/15 focus:outline-none focus:border-emerald-300/60 placeholder:opacity-50" />
+                            <button type="submit"
+                                class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-400/20 border border-emerald-300/35 hover:bg-emerald-400/35 transition-all active:scale-95">
+                                + Add
+                            </button>
+                        </form>
+                    </section>
+
+                    <!-- MAYBE Column -->
+                    <section data-column="maybe"
+                        class="rules-column rounded-2xl border border-amber-300/25 bg-amber-400/[0.06] p-4 flex flex-col gap-3 transition-colors duration-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.7)]"></span>
+                                <h3 class="font-serif-romantic text-xl font-medium tracking-wide">Maybe</h3>
+                            </div>
+                            <span id="count-maybe" class="text-[11px] px-2 py-0.5 rounded-full bg-current/10 opacity-75">0</span>
+                        </div>
+                        <div id="list-maybe" data-column="maybe" class="rules-list flex flex-col gap-2.5 min-h-[120px]"></div>
+                        <form data-add-column="maybe" class="add-rule-form flex items-center gap-1.5 mt-1">
+                            <input type="text" maxlength="60" placeholder="Add to Maybe..."
+                                class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs bg-black/15 border border-current/15 focus:outline-none focus:border-amber-300/60 placeholder:opacity-50" />
+                            <button type="submit"
+                                class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium bg-amber-300/20 border border-amber-300/35 hover:bg-amber-300/35 transition-all active:scale-95">
+                                + Add
+                            </button>
+                        </form>
+                    </section>
+
+                    <!-- NO Column -->
+                    <section data-column="no"
+                        class="rules-column rounded-2xl border border-rose-400/25 bg-rose-500/[0.06] p-4 flex flex-col gap-3 transition-colors duration-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.7)]"></span>
+                                <h3 class="font-serif-romantic text-xl font-medium tracking-wide">No</h3>
+                            </div>
+                            <span id="count-no" class="text-[11px] px-2 py-0.5 rounded-full bg-current/10 opacity-75">0</span>
+                        </div>
+                        <div id="list-no" data-column="no" class="rules-list flex flex-col gap-2.5 min-h-[120px]"></div>
+                        <form data-add-column="no" class="add-rule-form flex items-center gap-1.5 mt-1">
+                            <input type="text" maxlength="60" placeholder="Add to No..."
+                                class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs bg-black/15 border border-current/15 focus:outline-none focus:border-rose-300/60 placeholder:opacity-50" />
+                            <button type="submit"
+                                class="shrink-0 px-3 py-2 rounded-xl text-xs font-medium bg-rose-400/20 border border-rose-300/35 hover:bg-rose-400/35 transition-all active:scale-95">
+                                + Add
+                            </button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Subtle Bottom Floating Toolbar -->
     <footer class="fixed bottom-5 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2.5 w-[94%] max-w-fit pointer-events-none">
@@ -784,6 +993,261 @@
 
         editModal.addEventListener('click', (e) => {
             if (e.target === editModal) closeModal();
+        });
+
+        // --- Menu Drawer & Interactive Rules Board (Yes / Maybe / No) ---
+        const menuDrawer = document.getElementById('menuDrawer');
+        const menuBackdrop = document.getElementById('menuBackdrop');
+        const rulesModal = document.getElementById('rulesModal');
+
+        function openMenu() {
+            menuBackdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                menuDrawer.classList.remove('translate-x-full');
+            });
+        }
+        function closeMenu() {
+            menuDrawer.classList.add('translate-x-full');
+            setTimeout(() => {
+                menuBackdrop.classList.add('hidden');
+            }, 280);
+        }
+
+        document.getElementById('openMenuBtn').addEventListener('click', openMenu);
+        document.getElementById('closeMenuBtn').addEventListener('click', closeMenu);
+        menuBackdrop.addEventListener('click', closeMenu);
+
+        document.getElementById('menuBouquetBtn').addEventListener('click', () => {
+            closeMenu();
+            plantBouquet();
+        });
+
+        document.getElementById('menuEditNoteBtn').addEventListener('click', () => {
+            closeMenu();
+            inputTitle.value = noteTitle.textContent.trim();
+            inputBody.value = noteBody.textContent.trim();
+            editModal.classList.remove('hidden');
+            editModal.classList.add('flex');
+            inputTitle.focus();
+        });
+
+        function openRules() {
+            closeMenu();
+            rulesModal.classList.remove('hidden');
+            rulesModal.classList.add('flex');
+            renderBoard();
+        }
+        function closeRules() {
+            rulesModal.classList.add('hidden');
+            rulesModal.classList.remove('flex');
+        }
+
+        document.getElementById('openRulesBtn').addEventListener('click', openRules);
+        document.getElementById('closeRulesBtn').addEventListener('click', closeRules);
+        rulesModal.addEventListener('click', (e) => {
+            if (e.target === rulesModal) closeRules();
+        });
+
+        // Rules Board State & localStorage persistence
+        const RULES_STORAGE_KEY = 'flower_garden_rules_board_v1';
+        const DEFAULT_BOARD = {
+            yes: [
+                { id: 'r1', text: 'Late night drives' },
+                { id: 'r2', text: 'Surprise flowers' }
+            ],
+            maybe: [
+                { id: 'r3', text: 'Movie marathons' },
+                { id: 'r4', text: 'Cooking together' }
+            ],
+            no: [
+                { id: 'r5', text: 'Pineapple on pizza' }
+            ]
+        };
+
+        function loadBoard() {
+            try {
+                const raw = localStorage.getItem(RULES_STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_BOARD));
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.yes) && Array.isArray(parsed.maybe) && Array.isArray(parsed.no)) {
+                    return parsed;
+                }
+            } catch (err) {
+                // Fallback to default board if storage is unavailable or corrupted
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_BOARD));
+        }
+
+        function saveBoard() {
+            try {
+                localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(boardState));
+            } catch (err) {
+                // Ignore storage quota errors gracefully
+            }
+        }
+
+        let boardState = loadBoard();
+        let draggedInfo = null;
+        const COLUMNS = ['yes', 'maybe', 'no'];
+
+        function moveItem(id, fromCol, toCol) {
+            if (fromCol === toCol) return;
+            const idx = boardState[fromCol].findIndex(item => item.id === id);
+            if (idx === -1) return;
+            const [item] = boardState[fromCol].splice(idx, 1);
+            boardState[toCol].push(item);
+            saveBoard();
+            renderBoard();
+        }
+
+        function deleteItem(id, col) {
+            boardState[col] = boardState[col].filter(item => item.id !== id);
+            saveBoard();
+            renderBoard();
+        }
+
+        function addItem(col, text) {
+            const trimmed = text.trim();
+            if (!trimmed) return;
+            boardState[col].push({
+                id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                text: trimmed
+            });
+            saveBoard();
+            renderBoard();
+        }
+
+        function renderBoard() {
+            COLUMNS.forEach((col, colIdx) => {
+                const listEl = document.getElementById(`list-${col}`);
+                const countEl = document.getElementById(`count-${col}`);
+                if (!listEl || !countEl) return;
+
+                listEl.innerHTML = '';
+                const items = boardState[col];
+                countEl.textContent = items.length;
+
+                if (items.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'text-xs opacity-45 italic text-center py-6 border border-dashed border-current/15 rounded-xl';
+                    empty.textContent = 'Drop items here or add one below';
+                    listEl.appendChild(empty);
+                    return;
+                }
+
+                items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'rule-card rounded-xl px-3 py-2.5 bg-white/[0.06] border border-current/15 flex items-center justify-between gap-2 shadow-sm hover:border-current/30';
+                    card.draggable = true;
+                    card.dataset.id = item.id;
+                    card.dataset.column = col;
+
+                    // Drag events (desktop)
+                    card.addEventListener('dragstart', (e) => {
+                        draggedInfo = { id: item.id, fromCol: col };
+                        card.classList.add('dragging');
+                        if (e.dataTransfer) {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', item.id);
+                        }
+                    });
+                    card.addEventListener('dragend', () => {
+                        card.classList.remove('dragging');
+                        draggedInfo = null;
+                        document.querySelectorAll('.rules-column').forEach(c => c.classList.remove('drag-over'));
+                    });
+
+                    // Item text
+                    const label = document.createElement('span');
+                    label.className = 'text-xs sm:text-sm font-light break-words flex-1 min-w-0 leading-snug';
+                    label.textContent = item.text;
+                    card.appendChild(label);
+
+                    // Controls (move arrows + delete)
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-1 shrink-0';
+
+                    if (colIdx > 0) {
+                        const prevCol = COLUMNS[colIdx - 1];
+                        const leftBtn = document.createElement('button');
+                        leftBtn.type = 'button';
+                        leftBtn.title = `Move to ${prevCol}`;
+                        leftBtn.ariaLabel = `Move to ${prevCol}`;
+                        leftBtn.className = 'btn-glass p-1.5 rounded-lg border border-transparent opacity-70 hover:opacity-100 active:scale-90';
+                        leftBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`;
+                        leftBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            moveItem(item.id, col, prevCol);
+                        });
+                        actions.appendChild(leftBtn);
+                    }
+
+                    if (colIdx < COLUMNS.length - 1) {
+                        const nextCol = COLUMNS[colIdx + 1];
+                        const rightBtn = document.createElement('button');
+                        rightBtn.type = 'button';
+                        rightBtn.title = `Move to ${nextCol}`;
+                        rightBtn.ariaLabel = `Move to ${nextCol}`;
+                        rightBtn.className = 'btn-glass p-1.5 rounded-lg border border-transparent opacity-70 hover:opacity-100 active:scale-90';
+                        rightBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`;
+                        rightBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            moveItem(item.id, col, nextCol);
+                        });
+                        actions.appendChild(rightBtn);
+                    }
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Delete item';
+                    delBtn.ariaLabel = 'Delete item';
+                    delBtn.className = 'btn-glass p-1.5 rounded-lg border border-transparent opacity-55 hover:opacity-100 hover:text-rose-300 active:scale-90';
+                    delBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteItem(item.id, col);
+                    });
+                    actions.appendChild(delBtn);
+
+                    card.appendChild(actions);
+                    listEl.appendChild(card);
+                });
+            });
+        }
+
+        // Column drop targets
+        document.querySelectorAll('.rules-column').forEach(colEl => {
+            const targetCol = colEl.dataset.column;
+            colEl.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                colEl.classList.add('drag-over');
+            });
+            colEl.addEventListener('dragleave', (e) => {
+                if (!colEl.contains(e.relatedTarget)) {
+                    colEl.classList.remove('drag-over');
+                }
+            });
+            colEl.addEventListener('drop', (e) => {
+                e.preventDefault();
+                colEl.classList.remove('drag-over');
+                if (draggedInfo) {
+                    moveItem(draggedInfo.id, draggedInfo.fromCol, targetCol);
+                }
+            });
+        });
+
+        // Inline '+ Add' forms
+        document.querySelectorAll('.add-rule-form').forEach(form => {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const col = form.dataset.addColumn;
+                const input = form.querySelector('input');
+                if (input && input.value.trim()) {
+                    addItem(col, input.value);
+                    input.value = '';
+                }
+            });
         });
 
         // Handle window resize
